@@ -1,0 +1,65 @@
+// Prisma schema for auction application
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  
+  // Relations
+  auctions     Auction[]
+  bids         Bid[]
+  
+  @@map("users")
+}
+
+model Auction {
+  id            String    @id @default(uuid())
+  title         String
+  description   String
+  images        String[]  // Array of image URLs/paths
+  category      String
+  startingPrice Float     @map("starting_price")
+  minIncrement  Float     @map("min_increment")
+  currentPrice  Float     @default(0) @map("current_price")
+  startTime     DateTime  @default(now()) @map("start_time")
+  endTime       DateTime  @map("end_time")
+  sellerId      String    @map("seller_id")
+  status        String    @default("active") // "active" | "ended"
+  
+  // Relations
+  seller        User      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  bids          Bid[]
+  
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  
+  @@map("auctions")
+  @@index([status, endTime])
+  @@index([sellerId])
+}
+
+model Bid {
+  id        String   @id @default(uuid())
+  amount    Float
+  bidderId  String   @map("bidder_id")
+  auctionId String   @map("auction_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  // Relations
+  bidder    User     @relation(fields: [bidderId], references: [id], onDelete: Cascade)
+  auction   Auction  @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  
+  @@map("bids")
+  @@index([auctionId, createdAt])
+  @@index([bidderId])
+}
